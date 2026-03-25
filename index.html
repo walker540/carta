@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎴 Oráculo Misterioso Global</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Firebase SDK v9 Modular -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, onDisconnect, push, update, remove, get, serverTimestamp, query, limitToLast, orderByChild } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        // Your web app's Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBRn5gghLR_RnukkQLzUSSA64kbff4xK8U",
+            authDomain: "oraculo-misterioso.firebaseapp.com",
+            databaseURL: "https://oraculo-misterioso-default-rtdb.firebaseio.com",
+            projectId: "oraculo-misterioso",
+            storageBucket: "oraculo-misterioso.firebasestorage.app",
+            messagingSenderId: "207426832470",
+            appId: "1:207426832470:web:8c34805ceb1148d98113f7"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        // Make Firebase functions available globally
+        window.firebaseDB = db;
+        window.firebaseRef = ref;
+        window.firebaseSet = set;
+        window.firebaseOnValue = onValue;
+        window.firebaseUpdate = update;
+        window.firebaseRemove = remove;
+        window.firebaseGet = get;
+        window.firebasePush = push;
+        window.firebaseServerTimestamp = serverTimestamp;
+        window.firebaseOnDisconnect = onDisconnect;
+        window.firebaseQuery = query;
+        window.firebaseLimitToLast = limitToLast;
+        window.firebaseOrderByChild = orderByChild;
+        
+        // Dispatch event to notify that Firebase is ready
+        window.dispatchEvent(new Event('firebase-ready'));
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c0c1d 0%, #1a1a3e 50%, #0d1b2a 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        /* Navegação */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-tab {
+            padding: 12px 30px;
+            border: 2px solid #7b2cbf;
+            background: transparent;
+            color: #fff;
+            cursor: pointer;
+            border-radius: 30px;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .nav-tab.active, .nav-tab:hover {
+            background: #7b2cbf;
+            box-shadow: 0 0 20px rgba(123, 44, 191, 0.5);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Status de Conexão */
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            z-index: 1000;
+            transition: all 0.3s;
+        }
+
+        .connection-status.online {
+            background: rgba(0, 245, 255, 0.2);
+            border: 1px solid #00f5ff;
+            color: #00f5ff;
+        }
+
+        .connection-status.offline {
+            background: rgba(255, 0, 110, 0.2);
+            border: 1px solid #ff006e;
+            color: #ff006e;
+        }
+
+        /* Títulos */
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff, #c77dff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(199, 125, 255, 0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #9d4edd;
+            margin-bottom: 40px;
+            font-size: 1.2rem;
+        }
+
+        /* Formulário */
+        .user-form {
+            max-width: 500px;
+            margin: 0 auto 40px;
+            background: rgba(255,255,255,0.03);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(123, 44, 191, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #c77dff;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid rgba(123, 44, 191, 0.3);
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #9d4edd;
+            box-shadow: 0 0 20px rgba(157, 78, 221, 0.3);
+        }
+
+        /* Info do dia */
+        .day-info {
+            text-align: center;
+            background: rgba(123, 44, 191, 0.2);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            border: 1px solid #7b2cbf;
+        }
+
+        .day-info h3 {
+            color: #00f5ff;
+            margin-bottom: 5px;
+        }
+
+        .attempts-info {
+            text-align: center;
+            color: #c77dff;
+            margin: 15px 0;
+            font-size: 1.1rem;
+        }
+
+        .attempts-info .remaining {
+            color: #00f5ff;
+            font-weight: bold;
+            font-size: 1.3rem;
+        }
+
+        .attempts-info .limit-reached {
+            color: #ff006e;
+            font-weight: bold;
+        }
+
+        /* Grid de cartas */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+            max-height: 60vh;
+            overflow-y: auto;
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 20px;
+        }
+
+        .cards-grid::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .cards-grid::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+
+        .cards-grid::-webkit-scrollbar-thumb {
+            background: #7b2cbf;
+            border-radius: 10px;
+        }
+
+        .mystery-card {
+            background: linear-gradient(145deg, #1a1a3e, #0d0d1f);
+            border-radius: 15px;
+            padding: 20px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mystery-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(123, 44, 191, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .mystery-card:hover::before {
+            left: 100%;
+        }
+
+        .mystery-card:hover {
+            transform: translateY(-5px) scale(1.05);
+            border-color: #9d4edd;
+            box-shadow: 0 10px 30px rgba(123, 44, 191, 0.4);
+        }
+
+        .mystery-card.selected {
+            border-color: #00f5ff;
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.6), inset 0 0 20px rgba(0, 245, 255, 0.1);
+            background: linear-gradient(145deg, #0d2a3a, #0d1f2a);
+        }
+
+        .mystery-card.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .mystery-card.revealed {
+            background: linear-gradient(145deg, #1a3e1a, #0d1f0d);
+            border-color: #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 136, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(0, 255, 136, 0.8); }
+        }
+
+        .card-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #c77dff;
+            margin-bottom: 5px;
+        }
+
+        .card-back {
+            font-size: 2rem;
+            opacity: 0.7;
+        }
+
+        .card-hint {
+            font-size: 0.7rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        /* Botão confirmar */
+        .confirm-btn {
+            display: block;
+            width: 100%;
+            max-width: 400px;
+            margin: 40px auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #7b2cbf, #9d4edd);
+            border: none;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .confirm-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+            box-shadow: 0 0 40px rgba(123, 44, 191, 0.6);
+        }
+
+        .confirm-btn:disabled {
+            background: #333;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* Mensagens */
+        .success-message {
+            display: none;
+            text-align: center;
+            padding: 50px;
+            background: rgba(0, 245, 255, 0.1);
+            border-radius: 20px;
+            border: 2px solid #00f5ff;
+            margin-top: 30px;
+        }
+
+        .success-message.show {
+            display: block;
+            animation: glow 2s infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 245, 255, 0.3); }
+            50% { box-shadow: 0 0 50px rgba(0, 245, 255, 0.6); }
+        }
+
+        .success-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid rgba(123, 44, 191, 0.3);
+            border-top: 4px solid #9d4edd;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Admin Panel */
+        .admin-login {
+            max-width: 400px;
+            margin: 100px auto;
+            text-align: center;
+        }
+
+        .admin-login h2 {
+            color: #c77dff;
+            margin-bottom: 20px;
+        }
+
+        .admin-login input {
+            width: 100%;
+            padding: 15px;
+            margin: 20px 0;
+            border: 2px solid #7b2cbf;
+            background: rgba(0,0,0,0.3);
+            color: #fff;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .admin-panel {
+            display: none;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: rgba(123, 44, 191, 0.2);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 1px solid #7b2cbf;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #c77dff;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #9d4edd;
+        }
+
+        .clear-btn {
+            padding: 12px 25px;
+            background: #ff006e;
+            border: none;
+            color: #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .clear-btn:hover {
+            background: #ff4d9e;
+            transform: scale(1.05);
+        }
+
+        .refresh-btn {
+            padding: 12px 25px;
+            background: #00f5ff;
+            color: #0c0c1d;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            margin-right: 10px;
+        }
+
+        .refresh-btn:hover {
+            background: #00d9e0;
+            transform: scale(1.05);
+        }
+
+        /* Lista de escolhas admin */
+        .choices-list {
+            display: grid;
+            gap: 20px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .choice-item {
+            background: rgba(255,255,255,0.03);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(123, 44, 191, 0.2);
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
+            align-items: center;
+            transition: all 0.3s, opacity 0.5s, transform 0.5s;
+            position: relative;
+        }
+
+        .choice-item:hover {
+            background: rgba(255,255,255,0.06);
+            border-color: #9d4edd;
+            transform: translateX(5px);
+        }
+
+        .choice-item.revealed {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.05);
+            opacity: 0.6;
+        }
+
+        .choice-item.revealed::after {
+            content: '✓ REVELADA';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #00ff88;
+            color: #000;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .choice-item.paid {
+            animation: slideOut 0.5s forwards;
+        }
+
+        @keyframes slideOut {
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+                height: 0;
+                padding: 0;
+                margin: 0;
+            }
+        }
+
+        .choice-number {
+            width: 70px;
+            height: 70px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a3e, #0d0d1f);
+            border-radius: 15px;
+            border: 2px solid #7b2cbf;
+        }
+
+        .choice-number-big {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #c77dff;
+        }
+
+        .choice-number-small {
+            font-size: 0.7rem;
+            color: #666;
+        }
+
+        .choice-info h3 {
+            color: #00f5ff;
+            margin-bottom: 8px;
+            font-size: 1.3rem;
+        }
+
+        .choice-meta {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            color: #9d4edd;
+            font-size: 0.9rem;
+        }
+
+        .choice-meta span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .card-meaning {
+            margin-top: 10px;
+            padding: 10px;
+            background: rgba(123, 44, 191, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid #9d4edd;
+            color: #fff;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+
+        .choice-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-pdf {
+            padding: 12px 25px;
+            background: #00f5ff;
+            color: #0c0c1d;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        .btn-pdf:hover {
+            background: #00d9e0;
+            box-shadow: 0 0 20px rgba(0, 245, 255, 0.4);
+            transform: scale(1.05);
+        }
+
+        .btn-whatsapp {
+            padding: 12px 25px;
+            background: #25d366;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-whatsapp:hover {
+            background: #128c7e;
+            transform: scale(1.05);
+        }
+
+        .btn-reveal {
+            padding: 12px 25px;
+            background: #ff006e;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-reveal:hover {
+            background: #ff4d9e;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 0, 110, 0.4);
+        }
+
+        .btn-reveal:disabled {
+            background: #333;
+            cursor: not-allowed;
+        }
+
+        .btn-pay {
+            padding: 12px 25px;
+            background: #ffd700;
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+            animation: glowGold 2s infinite;
+        }
+
+        @keyframes glowGold {
+            0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+            50% { box-shadow: 0 0 25px rgba(255, 215, 0, 0.9); }
+        }
+
+        .btn-pay:hover {
+            background: #ffed4e;
+            transform: scale(1.05);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 80px;
+            color: #666;
+        }
+
+        .empty-state-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .choice-item {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .choice-actions {
+                flex-direction: row;
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .cards-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+            
+            .admin-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .stats {
+                justify-content: center;
+            }
+        }
+
+        /* Animação de mistério */
+        .mystery-text {
+            text-align: center;
+            color: #9d4edd;
+            font-style: italic;
+            margin: 20px 0;
+            font-size: 1.1rem;
+        }
+        
+        .daily-theme {
+            text-align: center;
+            color: #00f5ff;
+            font-size: 1.2rem;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(0, 245, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid #00f5ff;
+        }
+
+        /* Notificação ao vivo */
+        .live-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(123, 44, 191, 0.95);
+            border: 1px solid #9d4edd;
+            border-radius: 15px;
+            padding: 20px;
+            max-width: 300px;
+            transform: translateX(400px);
+            transition: transform 0.5s;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .live-notification.show {
+            transform: translateX(0);
+        }
+
+        .live-notification h4 {
+            color: #00f5ff;
+            margin-bottom: 10px;
+        }
+
+        /* Filtros admin */
+        .admin-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            background: rgba(123, 44, 191, 0.3);
+            border: 1px solid #7b2cbf;
+            color: #fff;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .filter-btn.active {
+            background: #7b2cbf;
+            box-shadow: 0 0 15px rgba(123, 44, 191, 0.5);
+        }
+
+        .filter-btn:hover {
+            background: #9d4edd;
+        }
+
+        /* Loading inicial */
+        .initial-loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0c0c1d;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        .initial-loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loading-text {
+            color: #9d4edd;
+            margin-top: 20px;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Inicial -->
+    <div class="initial-loading" id="initialLoading">
+        <div class="spinner"></div>
+        <div class="loading-text">Conectando ao Oráculo...</div>
+    </div>
+
+    <!-- Status de Conexão -->
+    <div class="connection-status offline" id="connectionStatus">
+        ⚠️ Offline
+    </div>
+
+    <!-- Navegação -->
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showSection('user')">🎴 Escolher Carta</button>
+        <button class="nav-tab" onclick="showSection('admin')">🔐 Administrador</button>
+    </div>
+
+    <div class="container">
+        <!-- Seção do Usuário - MISTERIOSA -->
+        <div id="user-section" class="section active">
+            <h1>🎴 Escolha Sua Carta Misteriosa</h1>
+            <p class="subtitle">Escolha uma carta e aguarde o administrador revelar seu significado!</p>
+
+            <div class="day-info">
+                <h3>📅 Data do Oráculo: <span id="currentDate"></span></h3>
+                <div class="daily-theme" id="dailyTheme"></div>
+                <div style="color: #9d4edd; margin-top: 10px; font-size: 0.9rem;">
+                    👥 <span id="onlineUsers">0</span> pessoas online agora | 
+                    🎴 <span id="totalGlobalChoices">0</span> escolhas hoje no mundo
+                </div>
+            </div>
+
+            <div class="mystery-text">
+                ✨ Cada dia traz novos significados misteriosos. Apenas o destino sabe qual é o seu... ✨
+            </div>
+
+            <!-- Formulário -->
+            <div class="user-form">
+                <div class="form-group">
+                    <label for="userName">📝 Seu Nome Completo</label>
+                    <input type="text" id="userName" placeholder="Digite seu nome..." required>
+                </div>
+                <div class="form-group">
+                    <label for="userWhatsApp">📱 Seu WhatsApp</label>
+                    <input type="tel" id="userWhatsApp" placeholder="(+245) XX-XXX-XX-XX" required>
+                </div>
+                <div class="attempts-info" id="attemptsInfo">
+                    Tentativas restantes hoje: <span class="remaining" id="attemptsRemaining">3</span>
+                </div>
+            </div>
+
+            <!-- Grid de Cartas Misteriosas -->
+            <div class="cards-grid" id="cardsGrid">
+                <!-- Gerado via JavaScript -->
+            </div>
+
+            <button class="confirm-btn" id="confirmBtn" onclick="confirmChoice()" disabled>
+                ✨ Revelar Minha Carta
+            </button>
+
+            <!-- Loading -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Registrando sua escolha misteriosa...</p>
+            </div>
+
+            <!-- Sucesso -->
+            <div class="success-message" id="successMessage">
+                <div class="success-icon">🔮</div>
+                <h2>Carta Escolhida!</h2>
+                <p style="font-size: 1.1rem; margin: 20px 0;">
+                    Você escolheu a carta número <strong id="chosenNumber" style="color: #00f5ff; font-size: 1.5rem;"></strong>
+                </p>
+                <p>O administrador irá consultar o oráculo e enviar o significado no seu WhatsApp em breve.</p>
+                <p style="color: #9d4edd; margin-top: 20px; font-style: italic;">
+                    "O mistério é o início da sabedoria..."
+                </p>
+                <p id="remainingMessage" style="color: #00f5ff; margin-top: 15px;"></p>
+                <div id="revealStatus" style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.3); border-radius: 10px; display: none;">
+                    <p style="color: #00ff88;">✨ Sua carta foi revelada! Verifique seu WhatsApp!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seção do Administrador -->
+        <div id="admin-section" class="section">
+            <!-- Login -->
+            <div class="admin-login" id="adminLogin">
+                <h2>🔐 Área do Oráculo</h2>
+                <p style="color: #9d4edd; margin: 20px 0;">Apenas o administrador pode ver os significados</p>
+                <input type="password" id="adminPassword" placeholder="Senha secreta..." onkeypress="if(event.key==='Enter')loginAdmin()">
+                <button class="confirm-btn" onclick="loginAdmin()">Entrar no Oráculo</button>
+                <p style="color: #555; font-size: 0.8rem; margin-top: 20px;">Eliezer Walker</p>
+            </div>
+
+            <!-- Painel Admin -->
+            <div class="admin-panel" id="adminPanel">
+                <div class="admin-header">
+                    <h1>🔮 Painel do Oráculo Global</h1>
+                    <div class="stats">
+                        <div class="stat-box">
+                            <div class="stat-number" id="totalChoices">0</div>
+                            <div class="stat-label">Escolhas Hoje</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="totalUsers">0</div>
+                            <div class="stat-label">Participantes</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="pendingReveals">0</div>
+                            <div class="stat-label">Pendentes</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="paidReveals">0</div>
+                            <div class="stat-label">Pagas</div>
+                        </div>
+                    </div>
+                    <div>
+                        <button class="refresh-btn" onclick="refreshDailyCards()">🔄 Novo Dia</button>
+                        <button class="clear-btn" onclick="clearAllChoices()">🗑️ Limpar Tudo</button>
+                    </div>
+                </div>
+
+                <!-- Filtros -->
+                <div class="admin-filters">
+                    <button class="filter-btn active" onclick="filterChoices('all')" id="filter-all">Todas</button>
+                    <button class="filter-btn" onclick="filterChoices('pending')" id="filter-pending">⏳ Pendentes</button>
+                    <button class="filter-btn" onclick="filterChoices('revealed')" id="filter-revealed">✓ Reveladas</button>
+                    <button class="filter-btn" onclick="filterChoices('paid')" id="filter-paid">💰 Pagas</button>
+                </div>
+
+                <div class="choices-list" id="choicesList">
+                    <!-- Escolhas listadas aqui em tempo real -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notificação ao vivo -->
+    <div class="live-notification" id="liveNotification">
+        <h4>🔮 Nova Escolha!</h4>
+        <p id="notificationText">Alguém escolheu uma carta...</p>
+    </div>
+
+    <script>
+        // ==================== CONFIGURAÇÕES ====================
+        const MAX_DAILY_ATTEMPTS = 3;
+        const ADMIN_PASSWORD = 'oraculo2024';
+        
+        // Temas base para gerar significados
+        const baseThemes = [
+            "Amor", "Sorte", "Prosperidade", "Saúde", "Família", "Trabalho", "Espiritualidade", 
+            "Proteção", "Transformação", "Sabedoria", "Criatividade", "Intuição", "Paz", 
+            "Força", "Renovação", "Harmonia", "Abundância", "Cura", "Propósito", "Liberdade",
+            "Conexão", "Destino", "Mudança", "Equilíbrio", "Confiança", "Coragem",
+            "Paciência", "Gratidão", "Fé", "Esperança", "Alegria", "Serenidade", "Clareza",
+            "Foco", "Determinação", "Compaixão", "Perdão", "Aceitação", "Autenticidade"
+        ];
+
+        const elements = ["Fogo 🔥", "Água 💧", "Ar 💨", "Terra 🌍", "Éter ✨"];
+        
+        // ==================== VARIÁVEIS GLOBAIS ====================
+        let db = null;
+        let selectedCard = null;
+        let dailyData = null;
+        let userId = localStorage.getItem('oracleUserId') || generateUserId();
+        let isAdmin = false;
+        let currentFilter = 'all';
+        let choicesCache = {};
+
+        // Gerar ID único para usuário
+        function generateUserId() {
+            const id = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('oracleUserId', id);
+            return id;
+        }
+
+        // Aguardar Firebase carregar
+        window.addEventListener('firebase-ready', () => {
+            db = window.firebaseDB;
+            document.getElementById('initialLoading').classList.add('hidden');
+            initApp();
+        });
+
+        // ==================== LÓGICA DO ORÁCULO ====================
+        function getDailySeed() {
+            const now = new Date();
+            const dateStr = now.getFullYear() + '-' + (now.getMonth() + 1) + '-' + now.getDate();
+            let hash = 0;
+            for (let i = 0; i < dateStr.length; i++) {
+                const char = dateStr.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return Math.abs(hash);
+        }
+
+        function seededRandom(seed) {
+            const x = Math.sin(seed++) * 10000;
+            return x - Math.floor(x);
+        }
+
+        function generateDailyMeanings() {
+            const seed = getDailySeed();
+            const dailyTheme = baseThemes[seed % baseThemes.length];
+            const meanings = {};
+            
+            for (let i = 1; i <= 1000; i++) {
+                const cardSeed = seed + i * 997;
+                const theme1 = baseThemes[Math.floor(seededRandom(cardSeed) * baseThemes.length)];
+                const theme2 = baseThemes[Math.floor(seededRandom(cardSeed + 1) * baseThemes.length)];
+                const element = elements[Math.floor(seededRandom(cardSeed + 2) * elements.length)];
+                const intensity = Math.floor(seededRandom(cardSeed + 3) * 100) + 1;
+                
+                meanings[i] = {
+                    theme1, theme2, element, intensity,
+                    message: generateMessage(i, theme1, theme2, element, intensity),
+                    dailyTheme
+                };
+            }
+            
+            return { meanings, dailyTheme, date: new Date().toDateString() };
+        }
+
+        function generateMessage(number, theme1, theme2, element, intensity) {
+            const intros = [
+                `A Carta #${number} revela que`,
+                `O Oráculo diz através da Carta #${number}:`,
+                `A energia da Carta #${number} indica que`,
+                `Segredo da Carta #${number}:`,
+                `A voz do ${element} na Carta #${number} diz:`
+            ];
+            
+            const middles = [
+                `momentos de ${theme1.toLowerCase()} estão próximos`,
+                `a força do ${theme1.toLowerCase()} te envolve`,
+                `${theme1} é sua bússola hoje`,
+                `o universo conspira para trazer ${theme1.toLowerCase()}`,
+                `sua jornada é guiada por ${theme1.toLowerCase()}`
+            ];
+            
+            const ends = [
+                `Mantenha-se aberto para receber as bênçãos de ${theme2.toLowerCase()}.`,
+                `${theme2} será seu aliado neste caminho.`,
+                `A energia de ${theme2.toLowerCase()} o protege e guia.`,
+                `Confie na sabedoria de ${theme2.toLowerCase()}.`,
+                `${theme2} revelará verdades importantes.`
+            ];
+            
+            const closures = [
+                `Intensidade: ${intensity}% | Elemento: ${element}`,
+                `Poder místico: ${intensity}/100 | ${element}`,
+                `Força cósmica: ${intensity}% | Regido por ${element}`,
+                `Nível de energia: ${intensity} | Domínio do ${element}`
+            ];
+            
+            const seed = getDailySeed() + number;
+            const intro = intros[Math.floor(seededRandom(seed) * intros.length)];
+            const middle = middles[Math.floor(seededRandom(seed + 1) * middles.length)];
+            const end = ends[Math.floor(seededRandom(seed + 2) * ends.length)];
+            const closure = closures[Math.floor(seededRandom(seed + 3) * closures.length)];
+            
+            return `${intro}, ${middle}. ${end}\n\n${closure}`;
+        }
+
+        function getCurrentDateString() {
+            return new Date().toLocaleDateString('pt-BR', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+        }
+
+        function getCurrentDateTimeString() {
+            return new Date().toLocaleString('pt-BR');
+        }
+
+        // ==================== INICIALIZAÇÃO ====================
+        async function initApp() {
+            const today = new Date().toDateString();
+            const dayRef = window.firebaseRef(db, 'dailyData/' + today);
+            
+            const snapshot = await window.firebaseGet(dayRef);
+            if (!snapshot.exists()) {
+                dailyData = generateDailyMeanings();
+                await window.firebaseSet(dayRef, dailyData);
+            } else {
+                dailyData = snapshot.val();
+            }
+
+            document.getElementById('currentDate').textContent = getCurrentDateString();
+            document.getElementById('dailyTheme').textContent = `🌟 Tema do Dia: ${dailyData.dailyTheme} 🌟`;
+            
+            renderMysteryCards();
+            setupRealtimeListeners();
+            updateAttemptsDisplay();
+        }
+
+        function setupRealtimeListeners() {
+            const today = new Date().toDateString();
+            
+            // Escutar escolhas do dia em tempo real
+            const choicesRef = window.firebaseRef(db, 'choices/' + today);
+            window.firebaseOnValue(choicesRef, (snapshot) => {
+                choicesCache = snapshot.val() || {};
+                updateGlobalStats(snapshot);
+                if (isAdmin) {
+                    renderAdminChoices();
+                }
+            });
+
+            // Escutar tentativas do usuário
+            const attemptsRef = window.firebaseRef(db, 'attempts/' + today + '/' + userId);
+            window.firebaseOnValue(attemptsRef, () => {
+                updateAttemptsDisplay();
+            });
+
+            // Notificações de novas escolhas
+            const recentChoicesQuery = window.firebaseQuery(
+                window.firebaseRef(db, 'choices/' + today),
+                window.firebaseOrderByChild('timestamp'),
+                window.firebaseLimitToLast(1)
+            );
+            
+            window.firebaseOnValue(recentChoicesQuery, (snapshot) => {
+                snapshot.forEach((child) => {
+                    const choice = child.val();
+                    if (choice && choice.userId !== userId && isAdmin && !choice.revealed) {
+                        showNotification(choice);
+                    }
+                });
+            });
+
+            // Monitorar conexão
+            monitorConnection();
+        }
+
+        function monitorConnection() {
+            const statusEl = document.getElementById('connectionStatus');
+            const connectedRef = window.firebaseRef(db, '.info/connected');
+            
+            window.firebaseOnValue(connectedRef, (snap) => {
+                if (snap.val() === true) {
+                    statusEl.textContent = '🟢 Online';
+                    statusEl.className = 'connection-status online';
+                    
+                    // Registrar presença
+                    const userRef = window.firebaseRef(db, 'presence/' + userId);
+                    window.firebaseSet(userRef, {
+                        online: true,
+                        lastSeen: window.firebaseServerTimestamp()
+                    });
+                    window.firebaseOnDisconnect(userRef).remove();
+                } else {
+                    statusEl.textContent = '⚠️ Offline';
+                    statusEl.className = 'connection-status offline';
+                }
+            });
+
+            // Contar usuários online
+            const presenceRef = window.firebaseRef(db, 'presence');
+            window.firebaseOnValue(presenceRef, (snap) => {
+                const count = Object.keys(snap.val() || {}).length;
+                document.getElementById('onlineUsers').textContent = count;
+            });
+        }
+
+        function updateGlobalStats(snapshot) {
+            const choices = snapshot.val() || {};
+            const values = Object.values(choices);
+            
+            document.getElementById('totalGlobalChoices').textContent = values.length;
+            
+            if (isAdmin) {
+                document.getElementById('totalChoices').textContent = values.length;
+                const uniqueUsers = new Set(values.map(c => c.userId)).size;
+                document.getElementById('totalUsers').textContent = uniqueUsers;
+                const pending = values.filter(c => !c.revealed).length;
+                document.getElementById('pendingReveals').textContent = pending;
+                const paid = values.filter(c => c.paid).length;
+                document.getElementById('paidReveals').textContent = paid;
+            }
+        }
+
+        function showNotification(choice) {
+            const notif = document.getElementById('liveNotification');
+            document.getElementById('notificationText').textContent = 
+                `${choice.userName} escolheu a carta #${choice.cardNumber}!`;
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        // ==================== INTERFACE DO USUÁRIO ====================
+        function renderMysteryCards() {
+            const grid = document.getElementById('cardsGrid');
+            let html = '';
+            
+            for (let i = 1; i <= 1000; i++) {
+                html += `
+                    <div class="mystery-card" onclick="selectCard(${i})" id="card-${i}">
+                        <div class="card-number">#${i}</div>
+                        <div class="card-back">🎴</div>
+                        <div class="card-hint">?</div>
+                    </div>
+                `;
+            }
+            
+            grid.innerHTML = html;
+        }
+
+        async function updateAttemptsDisplay() {
+            const name = document.getElementById('userName').value.trim();
+            const phone = document.getElementById('userWhatsApp').value.trim();
+            const attemptsEl = document.getElementById('attemptsInfo');
+            
+            if (!db) return;
+            
+            const today = new Date().toDateString();
+            const attemptsRef = window.firebaseRef(db, 'attempts/' + today + '/' + userId);
+            const snapshot = await window.firebaseGet(attemptsRef);
+            const used = snapshot.val() || 0;
+            const remaining = MAX_DAILY_ATTEMPTS - used;
+            
+            if (name && phone) {
+                if (remaining <= 0) {
+                    attemptsEl.innerHTML = '<span class="limit-reached">⚠️ Você já escolhou suas 3 cartas de hoje! Volte amanhã para novas revelações.</span>';
+                    document.getElementById('confirmBtn').disabled = true;
+                    document.querySelectorAll('.mystery-card').forEach(el => el.classList.add('disabled'));
+                } else {
+                    attemptsEl.innerHTML = `Tentativas restantes hoje: <span class="remaining">${remaining}</span>`;
+                }
+            } else {
+                attemptsEl.innerHTML = `Tentativas restantes hoje: <span class="remaining">${MAX_DAILY_ATTEMPTS}</span>`;
+            }
+        }
+
+        function selectCard(cardId) {
+            const name = document.getElementById('userName').value.trim();
+            const phone = document.getElementById('userWhatsApp').value.trim();
+            
+            if (!name || !phone) {
+                alert('Por favor, preencha seu nome e WhatsApp primeiro!');
+                return;
+            }
+            
+            document.querySelectorAll('.mystery-card').forEach(el => el.classList.remove('selected'));
+            document.getElementById(`card-${cardId}`).classList.add('selected');
+            selectedCard = cardId;
+            document.getElementById('confirmBtn').disabled = false;
+        }
+
+        async function confirmChoice() {
+            const name = document.getElementById('userName').value.trim();
+            const whatsapp = document.getElementById('userWhatsApp').value.trim();
+
+            if (!name || !whatsapp || !selectedCard) return;
+
+            const today = new Date().toDateString();
+            const attemptsRef = window.firebaseRef(db, 'attempts/' + today + '/' + userId);
+            const snapshot = await window.firebaseGet(attemptsRef);
+            const used = snapshot.val() || 0;
+            
+            if (used >= MAX_DAILY_ATTEMPTS) {
+                alert('Você já escolhou suas 3 cartas de hoje!');
+                return;
+            }
+
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('confirmBtn').disabled = true;
+
+            const cardData = dailyData.meanings[selectedCard];
+            const dateTime = getCurrentDateTimeString();
+            
+            const choiceId = Date.now();
+            const choice = {
+                id: choiceId,
+                userId: userId,
+                userName: name,
+                userWhatsApp: whatsapp,
+                cardNumber: selectedCard,
+                cardData: cardData,
+                timestamp: dateTime,
+                dailyTheme: dailyData.dailyTheme,
+                dateKey: today,
+                revealed: false,
+                revealedAt: null,
+                paid: false,
+                paidAt: null
+            };
+
+            // Salvar no Firebase
+            const choiceRef = window.firebaseRef(db, 'choices/' + today + '/' + choiceId);
+            await window.firebaseSet(choiceRef, choice);
+            await window.firebaseSet(attemptsRef, used + 1);
+
+            // Mostrar sucesso
+            document.getElementById('loading').classList.remove('show');
+            document.getElementById('chosenNumber').textContent = selectedCard;
+            
+            const remaining = MAX_DAILY_ATTEMPTS - (used + 1);
+            const remainingMsg = document.getElementById('remainingMessage');
+            if (remaining > 0) {
+                remainingMsg.textContent = `Você ainda pode escolher ${remaining} carta(s) hoje!`;
+            } else {
+                remainingMsg.textContent = 'Você usou todas as suas tentativas de hoje! Volte amanhã! 🌅';
+            }
+            
+            document.getElementById('successMessage').classList.add('show');
+            
+            // Limpar seleção
+            setTimeout(() => {
+                document.querySelectorAll('.mystery-card').forEach(el => el.classList.remove('selected'));
+                selectedCard = null;
+                document.getElementById('confirmBtn').disabled = true;
+            }, 1000);
+
+            // Monitorar se foi revelada
+            monitorRevealStatus(choiceId);
+        }
+
+        function monitorRevealStatus(choiceId) {
+            const today = new Date().toDateString();
+            const revealRef = window.firebaseRef(db, 'choices/' + today + '/' + choiceId + '/revealed');
+            window.firebaseOnValue(revealRef, (snapshot) => {
+                if (snapshot.val() === true) {
+                    document.getElementById('revealStatus').style.display = 'block';
+                    const cardEl = document.getElementById(`card-${document.getElementById('chosenNumber').textContent}`);
+                    if (cardEl) cardEl.classList.add('revealed');
+                }
+            });
+        }
+
+        // ==================== ADMINISTRADOR ====================
+        function showSection(section) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            
+            document.getElementById(`${section}-section`).classList.add('active');
+            event.target.classList.add('active');
+
+            if (section === 'admin' && isAdmin) {
+                renderAdminChoices();
+            }
+        }
+
+        function loginAdmin() {
+            const password = document.getElementById('adminPassword').value;
+            if (password === ADMIN_PASSWORD) {
+                isAdmin = true;
+                document.getElementById('adminLogin').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                renderAdminChoices();
+            } else {
+                alert('Senha incorreta!');
+            }
+        }
+
+        function filterChoices(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('filter-' + filter).classList.add('active');
+            renderAdminChoices();
+        }
+
+        function renderAdminChoices() {
+            const list = document.getElementById('choicesList');
+            const values = Object.values(choicesCache).sort((a, b) => b.id - a.id);
+            
+            let filteredValues = values;
+            if (currentFilter === 'pending') {
+                filteredValues = values.filter(c => !c.revealed);
+            } else if (currentFilter === 'revealed') {
+                filteredValues = values.filter(c => c.revealed && !c.paid);
+            } else if (currentFilter === 'paid') {
+                filteredValues = values.filter(c => c.paid);
+            }
+            
+            if (filteredValues.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔮</div>
+                        <h3>O Oráculo aguarda...</h3>
+                        <p>Nenhuma carta encontrada nesta categoria.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = filteredValues.map(choice => `
+                <div class="choice-item ${choice.revealed ? 'revealed' : ''} ${choice.paid ? 'paid' : ''}" id="choice-${choice.id}">
+                    <div class="choice-number">
+                        <div class="choice-number-big">#${choice.cardNumber}</div>
+                        <div class="choice-number-small">${choice.cardData.element}</div>
+                    </div>
+                    <div class="choice-info">
+                        <h3>Carta Misteriosa #${choice.cardNumber}</h3>
+                        <div class="choice-meta">
+                            <span>👤 ${choice.userName}</span>
+                            <span>📱 ${choice.userWhatsApp}</span>
+                            <span>⏰ ${choice.timestamp}</span>
+                            ${choice.revealed ? 
+                                (choice.paid ? '<span style="color: #ffd700;">💰 PAGA</span>' : '<span style="color: #00ff88;">✓ Revelada</span>') 
+                                : '<span style="color: #ff006e;">⏳ Pendente</span>'}
+                        </div>
+                        <div class="card-meaning">
+                            <strong>Temas:</strong> ${choice.cardData.theme1} + ${choice.cardData.theme2}<br>
+                            <strong>Elemento:</strong> ${choice.cardData.element} | 
+                            <strong>Intensidade:</strong> ${choice.cardData.intensity}%<br><br>
+                            ${choice.cardData.message.replace(/\n/g, '<br>')}
+                        </div>
+                    </div>
+                    <div class="choice-actions">
+                        ${!choice.revealed ? `
+                            <button class="btn-reveal" onclick="revealCard(${choice.id})">
+                                🔮 Revelar
+                            </button>
+                        ` : ''}
+                        ${choice.revealed && !choice.paid ? `
+                            <button class="btn-pay" onclick="payCard(${choice.id})">
+                                💰 Pagar
+                            </button>
+                        ` : ''}
+                        <button class="btn-pdf" onclick="generatePDF(${choice.id})">
+                            📄 PDF
+                        </button>
+                        <button class="btn-whatsapp" onclick="openWhatsApp(${choice.id})">
+                            💬 WhatsApp
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function revealCard(choiceId) {
+            const today = new Date().toDateString();
+            const choiceRef = window.firebaseRef(db, 'choices/' + today + '/' + choiceId);
+            
+            await window.firebaseUpdate(choiceRef, {
+                revealed: true,
+                revealedAt: getCurrentDateTimeString()
+            });
+            
+            // Obter dados atualizados e enviar WhatsApp
+            const snapshot = await window.firebaseGet(choiceRef);
+            const choice = snapshot.val();
+            
+            if (choice) {
+                sendWhatsAppAuto(choice);
+                alert('✨ Carta revelada! WhatsApp enviado automaticamente!');
+            }
+        }
+
+        async function payCard(choiceId) {
+            const today = new Date().toDateString();
+            const choiceRef = window.firebaseRef(db, 'choices/' + today + '/' + choiceId);
+            
+            // Animação de saída
+            const element = document.getElementById(`choice-${choiceId}`);
+            if (element) {
+                element.classList.add('paid');
+            }
+            
+            // Aguardar animação e marcar como paga
+            setTimeout(async () => {
+                await window.firebaseUpdate(choiceRef, {
+                    paid: true,
+                    paidAt: getCurrentDateTimeString()
+                });
+                
+                // Remover completamente após animação
+                setTimeout(() => {
+                    if (element && element.parentNode) {
+                        element.style.display = 'none';
+                    }
+                }, 500);
+                
+            }, 400);
+        }
+
+        function generateRevelationContent(choice) {
+            const separator = '═══════════════════════════════════════';
+            
+            return `🔮 REVELAÇÃO DO ORÁCULO 🔮
+
+${separator}
+
+📅 Data da Revelação: ${choice.revealedAt || choice.timestamp}
+🌟 Tema do Dia: ${choice.dailyTheme}
+
+${separator}
+
+🎴 CARTA #${choice.cardNumber}
+
+Elemento: ${choice.cardData.element}
+Intensidade Mística: ${choice.cardData.intensity}%
+
+${separator}
+
+✨ SIGNIFICADO:
+
+${choice.cardData.message}
+
+${separator}
+
+🎯 TEMAS PRINCIPAIS:
+• ${choice.cardData.theme1}
+• ${choice.cardData.theme2}
+
+${separator}
+
+💫 Esta revelação é exclusiva para você, ${choice.userName}.
+Que a sabedoria do Oráculo ilumine seu caminho!
+
+${separator}
+
+🔮 Oráculo Misterioso - ${getCurrentDateString()}`;
+        }
+
+        async function generatePDF(choiceId) {
+            const today = new Date().toDateString();
+            const choiceRef = window.firebaseRef(db, 'choices/' + today + '/' + choiceId);
+            const snapshot = await window.firebaseGet(choiceRef);
+            const choice = snapshot.val();
+            
+            if (!choice) return;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            const primaryColor = [123, 44, 191];
+            const accentColor = [0, 245, 255];
+            const darkColor = [12, 12, 29];
+
+            doc.setFillColor(...darkColor);
+            doc.rect(0, 0, 210, 297, 'F');
+
+            doc.setDrawColor(...primaryColor);
+            doc.setLineWidth(2);
+            doc.rect(15, 15, 180, 267);
+            
+            doc.setDrawColor(...accentColor);
+            doc.setLineWidth(1);
+            doc.rect(20, 20, 170, 257);
+
+            doc.setTextColor(...accentColor);
+            doc.setFontSize(24);
+            doc.setFont('helvetica', 'bold');
+            doc.text('🔮 REVELAÇÃO DO ORÁCULO 🔮', 105, 45, { align: 'center' });
+
+            doc.setFontSize(11);
+            doc.setTextColor(200, 200, 200);
+            doc.text(`Data: ${choice.revealedAt || choice.timestamp}`, 105, 60, { align: 'center' });
+            doc.setTextColor(...primaryColor);
+            doc.text(`Tema do Dia: ${choice.dailyTheme}`, 105, 68, { align: 'center' });
+
+            doc.setDrawColor(...primaryColor);
+            doc.setLineWidth(0.5);
+            doc.line(40, 75, 170, 75);
+
+            doc.setTextColor(...primaryColor);
+            doc.setFontSize(50);
+            doc.setFont('helvetica', 'bold');
+            doc.text(`#${choice.cardNumber}`, 105, 110, { align: 'center' });
+
+            doc.setFontSize(14);
+            doc.setTextColor(...accentColor);
+            doc.text(`${choice.cardData.element} | Intensidade: ${choice.cardData.intensity}%`, 105, 125, { align: 'center' });
+
+            doc.setFillColor(25, 25, 50);
+            doc.roundedRect(25, 135, 160, 100, 5, 5, 'F');
+            
+            doc.setTextColor(...accentColor);
+            doc.setFontSize(13);
+            doc.setFont('helvetica', 'bold');
+            doc.text('✨ SIGNIFICADO DA CARTA:', 105, 150, { align: 'center' });
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            
+            const cleanMessage = choice.cardData.message.replace(/\n/g, '\n');
+            const lines = doc.splitTextToSize(cleanMessage, 140);
+            doc.text(lines, 105, 165, { align: 'center' });
+
+            const themeY = 230;
+            doc.setTextColor(...primaryColor);
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'bold');
+            doc.text('🎯 TEMAS DESTACADOS:', 105, themeY, { align: 'center' });
+            
+            doc.setTextColor(200, 200, 200);
+            doc.setFont('helvetica', 'normal');
+            doc.text(`• ${choice.cardData.theme1}`, 105, themeY + 10, { align: 'center' });
+            doc.text(`• ${choice.cardData.theme2}`, 105, themeY + 18, { align: 'center' });
+
+            doc.setTextColor(...accentColor);
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'italic');
+            doc.text(`Esta revelação é exclusiva para você, ${choice.userName}.`, 105, 265, { align: 'center' });
+
+            doc.setFontSize(9);
+            doc.setTextColor(150, 150, 150);
+            doc.setFont('helvetica', 'normal');
+            doc.text('🔮 Oráculo Misterioso - Revelação Oficial', 105, 280, { align: 'center' });
+
+            doc.save(`Carta_Misteriosa_${choice.cardNumber}_${choice.userName.replace(/\s+/g, '_')}.pdf`);
+        }
+
+        async function openWhatsApp(choiceId) {
+            const today = new Date().toDateString();
+            const choiceRef = window.firebaseRef(db, 'choices/' + today + '/' + choiceId);
+            const snapshot = await window.firebaseGet(choiceRef);
+            const choice = snapshot.val();
+            
+            if (!choice) return;
+            sendWhatsAppAuto(choice);
+        }
+
+        function sendWhatsAppAuto(choice) {
+            const cleanPhone = choice.userWhatsApp.replace(/\D/g, '');
+            const content = generateRevelationContent(choice);
+            
+            const maxLength = 1500;
+            let message;
+            
+            if (content.length > maxLength) {
+                const shortVersion = `🔮 REVELAÇÃO DO ORÁCULO 🔮\n\n` +
+                    `📅 ${choice.revealedAt || choice.timestamp}\n` +
+                    `🎴 Carta #${choice.cardNumber}\n` +
+                    `🌟 ${choice.dailyTheme}\n\n` +
+                    `${choice.cardData.message}\n\n` +
+                    `👤 Para: ${choice.userName}\n\n` +
+                    `O PDF completo foi gerado! Consulte-o para mais detalhes. ✨`;
+                message = encodeURIComponent(shortVersion);
+            } else {
+                message = encodeURIComponent(content);
+            }
+            
+            window.open(`https://wa.me/${cleanPhone}?text=${message}`, '_blank');
+        }
+
+        async function clearAllChoices() {
+            if (!confirm('⚠️ Tem certeza que deseja apagar TODAS as revelações de hoje?')) return;
+            
+            const today = new Date().toDateString();
+            await window.firebaseRemove(window.firebaseRef(db, 'choices/' + today));
+            await window.firebaseRemove(window.firebaseRef(db, 'attempts/' + today));
+            
+            alert('✅ Todos os dados de hoje foram apagados!');
+        }
+
+        async function refreshDailyCards() {
+            if (!confirm('🔄 Isso simulará um novo dia, gerando novos significados. Continuar?')) return;
+            
+            const today = new Date().toDateString();
+            dailyData = generateDailyMeanings();
+            
+            await window.firebaseSet(window.firebaseRef(db, 'dailyData/' + today), dailyData);
+            await window.firebaseRemove(window.firebaseRef(db, 'attempts/' + today));
+            
+            document.getElementById('dailyTheme').textContent = `🌟 Tema do Dia: ${dailyData.dailyTheme} 🌟`;
+            alert('✨ Novos significados gerados! Tema do dia: ' + dailyData.dailyTheme);
+        }
+
+        // ==================== UTILITÁRIOS ====================
+        document.getElementById('userWhatsApp').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length <= 11) {
+                if (value.length > 2) {
+                    value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
+                }
+                if (value.length > 10) {
+                    value = `${value.substring(0, 10)}-${value.substring(10)}`;
+                }
+                e.target.value = value;
+            }
+        });
+
+        // Inputs
+        document.getElementById('userName').addEventListener('input', updateAttemptsDisplay);
+        document.getElementById('userWhatsApp').addEventListener('input', updateAttemptsDisplay);
+    </script>
+</body>
+</html>
