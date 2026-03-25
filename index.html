@@ -882,7 +882,7 @@
                 </div>
                 <div class="form-group">
                     <label for="userWhatsApp">📱 Seu WhatsApp</label>
-                    <input type="tel" id="userWhatsApp" placeholder="(+245) XX-XXX-XX-XX" required>
+                    <input type="tel" id="userWhatsApp" placeholder="XX-XXX-XX-XX" required>
                 </div>
                 <div class="attempts-info" id="attemptsInfo">
                     Tentativas restantes hoje: <span class="remaining" id="attemptsRemaining">3</span>
@@ -1701,18 +1701,27 @@ ${separator}
         }
 
         // ==================== UTILITÁRIOS ====================
-        document.getElementById('userWhatsApp').addEventListener('input', function(e) {
-            let value = e.target.value.replace(/\D/g, '');
-            if (value.length <= 11) {
-                if (value.length > 2) {
-                    value = `(${value.substring(0, 2)}) ${value.substring(2)}`;
-                }
-                if (value.length > 10) {
-                    value = `${value.substring(0, 10)}-${value.substring(10)}`;
-                }
-                e.target.value = value;
-            }
-        });
+        if (value.length > 0) {
+        let formatted = '+245';
+        
+        if (value.length >= 1) {
+            formatted += ' ' + value.substring(0, 2);
+        }
+        if (value.length >= 3) {
+            formatted += '-' + value.substring(2, 5);
+        }
+        if (value.length >= 6) {
+            formatted += '-' + value.substring(5, 7);
+        }
+        if (value.length >= 8) {
+            formatted += '-' + value.substring(7, 9);
+        }
+        
+        e.target.value = formatted;
+    } else {
+        e.target.value = '';
+    }
+});
 
         // Inputs
         document.getElementById('userName').addEventListener('input', updateAttemptsDisplay);
